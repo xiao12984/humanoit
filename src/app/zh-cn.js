@@ -6,7 +6,7 @@ import {WIZARD_ZH} from './zh-cn-wizard.js'
 import {SETTINGS_ZH} from './zh-cn-settings.js'
 
 const STORAGE_KEY = 'humanoit.lang'
-const SKIP_SELECTOR = 'script,style,noscript,textarea,code,pre,.hw-message p,.hw-apparel-issues,[data-zh-ignore],.zh-ignore'
+const SKIP_SELECTOR = 'script,style,noscript,code,pre,.hw-message p,.hw-apparel-issues,[data-zh-ignore],.zh-ignore'
 
 // ---------- 词典准备 ----------
 const exact = new Map()
@@ -215,6 +215,7 @@ export function localizeUi(raw) {
 // ---------- DOM 处理 ----------
 const textRecords = new WeakMap() // Text -> {orig, zh}
 const attrRecords = new WeakMap() // Element -> Map(attr -> {orig, zh})
+const SKIP_TEXT_SELECTOR = SKIP_SELECTOR + ',textarea'
 const ATTRS = ['title', 'placeholder', 'aria-label', 'alt']
 
 let observer = null
@@ -224,7 +225,7 @@ const pageTitle = typeof document !== 'undefined' ? document.title : ''
 function skipped(node) {
   const el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement
   if (!el) return true
-  if (el.closest && el.closest(SKIP_SELECTOR)) return true
+  if (el.closest && el.closest(SKIP_TEXT_SELECTOR)) return true
   if (el.isContentEditable) return true
   return false
 }
@@ -243,6 +244,8 @@ function applyText(node) {
 }
 
 function applyAttr(el, name) {
+  // Localize prompts, never the user’s text or the value submitted to the agent.
+  if (el.tagName === 'TEXTAREA' && name !== 'placeholder') return
   const cur = el.getAttribute(name)
   if (!cur || !cur.trim()) return
   let map = attrRecords.get(el)
@@ -277,7 +280,7 @@ function walk(root) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
     acceptNode(n) {
       if (n.nodeType === Node.ELEMENT_NODE) {
-        if (n.matches?.(SKIP_SELECTOR)) return NodeFilter.FILTER_REJECT
+        if (n.matches?.(SKIP_TEXT_SELECTOR)) return NodeFilter.FILTER_REJECT
         return NodeFilter.FILTER_SKIP // 继续遍历子节点，但单独处理属性
       }
       return NodeFilter.FILTER_ACCEPT

@@ -1,3 +1,4 @@
+import {localizeUi} from '../app/zh-cn.js'
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {
@@ -105,7 +106,7 @@ function Template({id,disabled,act,notify,thumbnail,hasWork}){
     if(files.length!==1)return notify('Choose one template image.')
     const error=imageError(files[0])
     if(error)return notify(error)
-    if(hasWork&&!window.confirm('Replace the template and clear existing previews and dependent fits? Chat history stays.'))return
+    if(hasWork&&!window.confirm(localizeUi('Replace the template and clear existing previews and dependent fits? Chat history stays.')))return
     act({type:'template',files:[files[0]]}).catch(()=>{})
   }
   return <div className={'hw-template'+(over?' hw-over':'')+(hasWork&&id?' hw-compact':'')}
