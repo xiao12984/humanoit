@@ -3,6 +3,7 @@
 import {EXACT, NORMALIZE} from './zh-cn-dict.js'
 import {GLOSSARY} from './zh-cn-glossary.js'
 import {WIZARD_ZH} from './zh-cn-wizard.js'
+import {SETTINGS_ZH} from './zh-cn-settings.js'
 
 const STORAGE_KEY = 'humanoit.lang'
 const SKIP_SELECTOR = 'script,style,noscript,textarea,code,pre,.hw-message p,.hw-apparel-issues,[data-zh-ignore],.zh-ignore'
@@ -10,7 +11,7 @@ const SKIP_SELECTOR = 'script,style,noscript,textarea,code,pre,.hw-message p,.hw
 // ---------- 词典准备 ----------
 const exact = new Map()
 const exactLower = new Map()
-for (const [k, v] of Object.entries({...EXACT, ...WIZARD_ZH})) {
+for (const [k, v] of Object.entries({...EXACT, ...WIZARD_ZH, ...SETTINGS_ZH})) {
   const n = NORMALIZE(k).trim()
   const val = v.trim()
   exact.set(n, val)
@@ -105,16 +106,21 @@ function translateCore(core, depth = 0) {
   if (!core) return null
   const norm = NORMALIZE(core)
   if (exact.has(norm)) return exact.get(norm)
+  const permission = norm.match(/^Allow (the connected assistant|your saved assistant) to (.+)\?$/)
+  if (permission) {
+    const detail = translateCore(permission[2] + '.', depth + 1)
+    if (detail) return '允许' + (permission[1] === 'the connected assistant' ? '已连接的' : '已保存的') +
+      '助手' + detail.replace(/。$/, '') + '吗？'
+  }
   const lower = norm.toLowerCase()
   if (exactLower.has(lower)) return exactLower.get(lower)
   if (depth > 2) return null
 
-  // “A · B” 结构
-  const dot = norm.match(/^(.{1,40}?)\s*·\s*(.{1,40})$/)
-  if (dot) {
-    const a = translateCore(dot[1], depth + 1)
-    const b = translateCore(dot[2], depth + 1)
-    if (a && b) return a + ' · ' + b
+  // 动态状态会组合多段文案；完整翻译才替换，不改品牌名和未知内容。
+  const parts = norm.split(/\s*·\s*/)
+  if (parts.length > 1 && parts.length <= 5 && parts.every(Boolean)) {
+    const translations = parts.map(part => translateCore(part, depth + 1))
+    if (translations.every(Boolean)) return translations.join(' · ')
   }
   // “X (Y)” 结构
   const paren = norm.match(/^([A-Za-z][A-Za-z\s'’-]{1,40})\(([^()]{1,30})\)$/)
@@ -199,6 +205,11 @@ export function translateText(raw) {
   const zh = translateCore(core)
   if (!zh || zh === core) return null
   return lead + zh + trail
+}
+
+// Native dialogs do not enter the DOM; translate their text before opening.
+export function localizeUi(raw) {
+  return active ? translateText(raw) ?? raw : raw
 }
 
 // ---------- DOM 处理 ----------
