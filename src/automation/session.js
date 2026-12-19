@@ -1,3 +1,4 @@
+import {firstPairCopyZh,isChineseUi,pairingLaunchZh,reconnectCopyZh} from './pairing-copy.js'
 import {mcpPorts} from '../../companion/ports.mjs'
 import {commands,editorSuspend,endpoint,maxInput,maxOutput,permission,port,proof,request,requestEnvelope,sign,signingKey} from './protocol.js'
 import {clearPendingFit,CommandError,runEditorCommand} from './editor.js'
@@ -352,12 +353,14 @@ export function editorSession(ctx){
     else disable()
     enable(access==='control',chosen,{files,capture},jobs)
   }
-  function launchLine(){
+  function launchLine(zh=false){
     const {launcher,profile,link}=active
     const server=launcher?.command?launcher:devServer
     const args=profile?['--profile='+link]:[]
+    const configuration=server&&{command:server.command,args:[...server.args,location.origin,...args]}
+    if(zh)return pairingLaunchZh(configuration,location.origin,args)
     return server?'Use the Humanoit MCP stdio server for this editor with this exact configuration '+
-      JSON.stringify({command:server.command,args:[...server.args,location.origin,...args]}):
+      JSON.stringify(configuration):
       'From my trusted Humanoit checkout, use the local MCP stdio server (node mcp/server.mjs '+
       [location.origin,...args].join(' ')+', resolve the script to its absolute path)'
   }
@@ -378,8 +381,9 @@ export function editorSession(ctx){
     get enabled(){return !!active},
     get control(){return active?active.access==='control':!!preferences(ctx)?.control},
     get paired(){return !!active?.paired},
-    async pairingLine(){
+    async pairingLine(zh=isChineseUi()){
       if(!active)return ''
+      if(active.key&&zh)return reconnectCopyZh(launchLine(true),active.profile)
       if(active.key)return launchLine()+
         '. Use one server with this exact configuration'+(active.profile?', including --profile': ' and the original client name')+
         '. Call humanoit_inspect and allow automatic reconnection. If the server reports no saved pairing with this configuration, ask me to click “Renew pairing and copy” in AI assistant settings once. Only call humanoit_pair with fresh instructions. Keep the current wizard and never replay a command.'
@@ -401,7 +405,8 @@ export function editorSession(ctx){
       // A user can reload as soon as the clipboard reports success.
       const session=active
       await session.storing
-      if(active!==session||!session.code)throw Error('Pairing changed. Copy the current instructions again.')
+      if(active!==session||!session.code)throw Error(zh?'配对已更新，请重新复制当前指令。':'Pairing changed. Copy the current instructions again.')
+      if(zh)return firstPairCopyZh(launchLine(true),active.code,active.launcher||active.port!==port?active.port:undefined)
       return launchLine()+
         ' on this computer. Read humanoit://guide, call humanoit_pair with code '+active.code+
         (active.launcher||active.port!==port?' and port '+active.port:'')+

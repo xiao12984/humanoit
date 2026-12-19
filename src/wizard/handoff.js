@@ -1,11 +1,14 @@
 // Generate only at the user's explicit copy action. A one-time pairing line,
 // when needed, belongs on the clipboard only, never in wizard storage or chat.
 import {hairBrief} from '../automation/hair-guidance.js'
+import {isChineseUi} from '../automation/pairing-copy.js'
+import {wizardInstructionsZh} from './handoff-zh.js'
 
-export async function wizardInstructions(id,origin,assistant){
-  const pairing=assistant.enabled?await assistant.pairingLine():''
-  if(assistant.enabled&&!assistant.paired&&!pairing)throw Error('Enable MCP again to get a fresh pairing code.')
+export async function wizardInstructions(id,origin,assistant,zh=isChineseUi()){
+  const pairing=assistant.enabled?await assistant.pairingLine(zh):''
+  if(assistant.enabled&&!assistant.paired&&!pairing)throw Error(zh?'请重新启用 MCP，获取新的配对码。':'Enable MCP again to get a fresh pairing code.')
   const poll=JSON.stringify({wizardId:id})
+  if(zh)return wizardInstructionsZh(origin,pairing,poll)
   return [
     'Start or resume building my character now in the Humanoit wizard at '+origin+'. Pairing and inspection are setup. Continue straight into the build without asking for another prompt.',
     pairing||'Use the trusted Humanoit MCP server on this computer. If the bridge has exited, restart it with the same saved configuration. Inspect and poll again without replaying any edit.',
