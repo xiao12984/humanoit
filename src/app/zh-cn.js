@@ -2,14 +2,15 @@
 // 用法：在入口最先 import 本模块；默认启用中文，右下角按钮可切换英文。
 import {EXACT, NORMALIZE} from './zh-cn-dict.js'
 import {GLOSSARY} from './zh-cn-glossary.js'
+import {WIZARD_ZH} from './zh-cn-wizard.js'
 
 const STORAGE_KEY = 'humanoit.lang'
-const SKIP_SELECTOR = 'script,style,noscript,textarea,code,pre,[data-zh-ignore],.zh-ignore'
+const SKIP_SELECTOR = 'script,style,noscript,textarea,code,pre,.hw-message p,.hw-apparel-issues,[data-zh-ignore],.zh-ignore'
 
 // ---------- 词典准备 ----------
 const exact = new Map()
 const exactLower = new Map()
-for (const [k, v] of Object.entries(EXACT)) {
+for (const [k, v] of Object.entries({...EXACT, ...WIZARD_ZH})) {
   const n = NORMALIZE(k).trim()
   const val = v.trim()
   exact.set(n, val)
@@ -97,6 +98,7 @@ const PREFIX_RULES = [
   ['Delete ', '删除'], ['Download ', '下载'], ['Import ', '导入'], ['Export ', '导出'],
   ['Frame ', '聚焦'], ['Play ', '播放'], ['Stop ', '停止'], ['Connect ', '连接'],
   ['Update ', '更新'], ['Copy ', '复制'], ['Load ', '加载'], ['Clear ', '清除'],
+  ['Review ', '审核'], ['Approve ', '批准'], ['Inspect ', '查看'],
 ]
 
 function translateCore(core, depth = 0) {
@@ -126,6 +128,8 @@ function translateCore(core, depth = 0) {
     const base = translateCore(norm.replace(/(…|\.\.\.)$/, ''), depth + 1)
     if (base) return base + '…'
   }
+  const reviews = norm.match(/^Review (\d+) fits$/)
+  if (reviews) return '审核 ' + reviews[1] + ' 项拟合'
   for (const [pre, zh] of PREFIX_RULES) {
     if (norm.startsWith(pre)) {
       const rest = translateCore(norm.slice(pre.length).trim(), depth + 1)
@@ -137,6 +141,31 @@ function translateCore(core, depth = 0) {
     const base = translateCore(norm.replace(/\svalue$/, ''), depth + 1)
     if (base) return base + ' 数值'
   }
+  // 向导的动态状态保留原始数字、文件名和供应商名称。
+  const count = norm.match(/^(\d+) (refs?|pieces?|fits?|awaiting review|needs? attention|in progress|waiting|without recent updates|rejected)$/)
+  if (count) {
+    const units = {ref:'张参考图',refs:'张参考图',piece:'件衣物',pieces:'件衣物',fit:'项拟合',fits:'项拟合',
+      'awaiting review':'项待审核','needs attention':'项需处理','need attention':'项需处理',
+      'in progress':'项进行中',waiting:'项等待中','without recent updates':'项暂无更新',rejected:'项已驳回'}
+    return count[1] + ' ' + units[count[2]]
+  }
+  const numbered = norm.match(/^(Remove image|Attachment) (\d+)$/)
+  if (numbered) return (numbered[1] === 'Remove image' ? '移除图片 ' : '附件 ') + numbered[2]
+  const revisions = norm.match(/^Closed revisions ([0-9, ]+)$/)
+  if (revisions) return '已关闭的修订：' + revisions[1]
+  const checks = norm.match(/^(\d+) \/ (\d+) checks captured$/)
+  if (checks) return '已截图 ' + checks[1] + ' / ' + checks[2] + ' 项检查'
+  const layers = norm.match(/^(\d+) captures? · (\d+) layers$/)
+  if (layers) return layers[1] + ' 张截图 · ' + layers[2] + ' 层'
+  const log = norm.match(/^(Last report) (.+)$/)
+  if (log && /\d/.test(log[2])) return '最近一次进度 ' + log[2]
+  const localPort = norm.match(/^Local connection · Port (\d+)$/)
+  if (localPort) return '本地连接 · 端口 ' + localPort[1]
+  const provider = norm.match(/^Open Settings → Integrations → (Nano Banana|Tripo) to manage your API key$/)
+  if (provider) return '前往设置 → 集成 → ' + provider[1] + ' 管理 API 密钥'
+  const files = norm.match(/^Up to ([\d.]+\s*(?:[KMG]i?B|bytes?)) of editor files$/i)
+  if (files) return '编辑器文件最多 ' + files[1]
+
   // 动态计数：“3 pinned · 2 auto” / “2 selected”
   const pin = norm.match(/^(\d+)\s+pinned(?:\s*·\s*(\d+)\s+auto)?$/)
   if (pin) return '已固定 ' + pin[1] + ' 个' + (pin[2] ? ' · 自动 ' + pin[2] + ' 个' : '')
@@ -159,7 +188,7 @@ function translateCore(core, depth = 0) {
 }
 
 // 保留首尾空白与换行
-function translateText(raw) {
+export function translateText(raw) {
   if (!raw) return null
   const lead = raw.match(/^\s*/)[0]
   const trail = raw.match(/\s*$/)[0]
@@ -175,7 +204,7 @@ function translateText(raw) {
 // ---------- DOM 处理 ----------
 const textRecords = new WeakMap() // Text -> {orig, zh}
 const attrRecords = new WeakMap() // Element -> Map(attr -> {orig, zh})
-const ATTRS = ['title', 'placeholder', 'aria-label']
+const ATTRS = ['title', 'placeholder', 'aria-label', 'alt']
 
 let observer = null
 let active = false
@@ -365,10 +394,9 @@ function boot() {
   updateToggle()
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', boot, {once: true})
-} else {
-  boot()
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, {once: true})
+  else boot()
 }
 
 // 调试入口

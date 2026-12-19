@@ -99,8 +99,8 @@ function Wizard({ctx,close}){
       <Workflow size={16}/><h2>Human wizard</h2>
       {reviews.length>1?<select className="hw-review-link" aria-label="Review submitted fits" value=""
           onChange={e=>navigation.current?.(e.target.value)}>
-        <option disabled value="">Review {reviews.length} fits</option>
-        {reviews.map(node=><option key={node.id} value={node.id}>Review {node.title}</option>)}
+        <option disabled value="">{'Review '+reviews.length+' fits'}</option>
+        {reviews.map(node=><option key={node.id} value={node.id}>{'Review '+node.title}</option>)}
       </select>:reviewing?<button className="hw-review-link" onClick={()=>navigation.current?.(reviewing.id)}>
         {reviewLabel}
       </button>:<span className="hw-state" role="status">{label}</span>}

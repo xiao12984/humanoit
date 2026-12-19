@@ -26,7 +26,7 @@ export function DraftDecision({state,node,busy,decide}){
   </p>
   return <div className="hw-draft-footer">
     <div>
-      <strong>Draft · Visual review {node.apparel?.verdict||'UNVERIFIED'}</strong>
+      <strong>{'Draft · Visual review · '+(node.apparel?.verdict||'UNVERIFIED')}</strong>
       <p>Continue with this version and keep the following exceptions on record.</p>
       <Issues items={draftExceptions(state.nodes,node)}/>
     </div>
@@ -62,7 +62,7 @@ function ReviewHistory({apparel}){
         entry.reviewer+' · '+entry.role+' · '+entry.verdict}</strong> · Rev {entry.revision}
       {entry.notes&&<p>{entry.notes}</p>}
       {entry.correction&&<p>{entry.correction}</p>}
-      {entry.closes?.length>0&&<p>Closed revisions {entry.closes.join(', ')}</p>}
+      {entry.closes?.length>0&&<p>{'Closed revisions '+entry.closes.join(', ')}</p>}
       <Issues items={entry.exceptions}/>
     </div>)}
   </details>
@@ -77,7 +77,7 @@ export function ApparelReview({nodes,node,thumbnail,children}){
   const captured=apparel.proofs?.filter(p=>!p.stale).length||0
   return <section className="hw-apparel" aria-label="Clothing review">
     <div className="hw-caption">
-      <strong data-verdict={verdict}>Visual review · {verdict}</strong>
+      <strong data-verdict={verdict}>{'Visual review · '+verdict}</strong>
       {apparel.layerIds?.length>1?<span title={step?.action}>
         {captured} {captured===1?'capture':'captures'} · {apparel.layerIds.length} layers
       </span>:count>0?<span title={step?.action}>{captured} / {count} checks captured</span>:

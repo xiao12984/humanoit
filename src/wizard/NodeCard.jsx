@@ -48,7 +48,7 @@ function FitDecision({title,busy,decide}){
   return <div className="hw-card-decision hw-review-actions">
     <button type="button" className="hw-card-btn" disabled={busy} onClick={()=>decide('reject')}>Reject</button>
     <button type="button" className="hw-card-btn hw-card-approve" disabled={busy} onClick={()=>decide('approve')}>
-      <Check size={14}/>Approve {title}
+      <Check size={14}/>{'Approve '+title}
     </button>
   </div>
 }
@@ -378,7 +378,7 @@ export function NodeCard({node,state,imageUrl,act,notify,busy,downloadScan,phase
           node.surface.motionFlags+' flagged poses':node.surface.blinkSteps+' blink checks'}
       </span>}
     </div>}
-    {phase==='handoff'&&<p>Click <strong>Copy LLM instructions</strong> above and paste them into your assistant’s chat.</p>}
+    {phase==='handoff'&&<p>{'Click Copy LLM instructions above and paste them into your assistant’s chat.'}</p>}
     {phase==='waiting'&&<p>Instructions copied. Paste them into your assistant’s chat to start the build.</p>}
     {reviewPreviews?<React.Fragment key="review">
       <ReviewSheet outputs={outputs} thumbnail={thumbnail}/>
@@ -438,7 +438,7 @@ export function NodeCard({node,state,imageUrl,act,notify,busy,downloadScan,phase
               {(id==='result'||id==='assembly')&&state.nodes.clothing.apparel?.draft&&
                 <DraftExceptions apparel={state.nodes.clothing.apparel}/>}
               {sheet?(step||slots.length>0||id==='hair'||node.scanId)&&<details className="hw-assets">
-                <summary><ChevronRight size={14}/>Details{slots.length>0&&' and images'}</summary>
+                <summary><ChevronRight size={14}/>{slots.length>0?'Details and images':'Details'}</summary>
                 {details}
               </details>:details}
               {hasActivity&&<Activity node={node} phase={phase}/>}

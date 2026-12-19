@@ -197,7 +197,7 @@ export function Graph(props){
           </button>
           {id==='clothing'&&plan.pieces.length>0&&<select aria-label="Jump to garment"
             value={plan.pieces.includes(selected)?selected:''} onChange={e=>go(e.target.value)}>
-            <option disabled value="">{plan.pieces.length} {plan.pieces.length===1?'piece':'pieces'}</option>
+            <option disabled value="">{plan.pieces.length+(plan.pieces.length===1?' piece':' pieces')}</option>
             {plan.pieces.map(key=><option value={key} key={key}>{nodes[key].title} · {phases[phase[key]].label}</option>)}
           </select>}
         </div>)}
