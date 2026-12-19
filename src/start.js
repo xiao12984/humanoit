@@ -1,3 +1,4 @@
+import './app/zh-cn.js' // 简体中文界面（运行时翻译层，可用 ?lang=en 或右下角按钮切换回英文）
 import {startUsage} from './platform/web/usage.js'
 
 // Check for the licensed local pack before evaluating any dependent modules.
