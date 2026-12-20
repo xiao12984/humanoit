@@ -2,6 +2,7 @@ import {isApparel} from './apparel.js'
 import {bindApparel,ensureApprovedOutfit} from './apparel-binding.js'
 import {CommandError} from '../automation/errors.js'
 import {projectStore} from '../app/project-catalog.js'
+import {localizeUi} from '../app/zh-cn.js'
 import {captureBranchId,checkSubmission,createWizard,fitReferences,isBranchReview,previewsComplete,reduceWizard,restoreBranchDecisions} from './model.js'
 import {loadWizard,saveWizard} from './storage.js'
 import {generate,generationPlan} from './generation.js'
@@ -273,14 +274,15 @@ async function submitComparison(ctx,event,options){
   }
   check()
   progress?.('Capturing front and side for review…')
-  const [{captureBranch},{comparisonSheet}]=await Promise.all([
+  const [{captureBranch},{comparisonSheet,comparisonLabels}]=await Promise.all([
     import('../automation/review-capture.js'),import('./comparison.js')
   ])
   check()
   const target=captureBranchId(nodeId)
   const result=await captureBranch(ctx,target,options)
   check()
-  const file=await comparisonSheet({nodeId:target,reference,result,signal})
+  const labels=Object.fromEntries(Object.entries(comparisonLabels).map(([key,value])=>[key,localizeUi(value)]))
+  const file=await comparisonSheet({nodeId:target,reference,result,signal,labels})
   const added=new Map()
   const next=await attach(state,{...event,files:[file]},added)
   if(event.stamp&&(await bindApparel(ctx,state.nodes,event)).stamp!==event.stamp)

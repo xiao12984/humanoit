@@ -12,14 +12,16 @@ function label(ctx,text,x,y,size,color){
   ctx.fillText(text,x,y)
 }
 
-function pair(ctx,index,reference,result,portrait){
+export const comparisonLabels=Object.freeze({front:'FRONT',side:'LEFT PROFILE',reference:'Approved view',result:'Fitted result'})
+
+function pair(ctx,index,reference,result,portrait,labels){
   const width=portrait?2400:1600,height=portrait?1200:1600
   const x=portrait?0:index*width,y=portrait?index*height:0
   const outer=portrait?40:32,gap=16
   const panel=(width-outer*2-gap)/2
   const top=portrait?100:160,bottom=portrait?100:150
   const available=height-top-bottom
-  const angle=index?'LEFT PROFILE':'FRONT'
+  const angle=index?labels.side:labels.front
   label(ctx,angle,x+width/2,y+top/2,portrait?54:68,'#e6e9ed')
   const mid=y+top+available/2
   // Match the height of both frames where possible, even if the reference
@@ -33,7 +35,7 @@ function pair(ctx,index,reference,result,portrait){
     ctx.fillStyle='#34373b'
     ctx.fillRect(left,y+top,panel,available)
     ctx.drawImage(image,center-w/2,mid-h/2,w,h)
-    label(ctx,i?'Fitted result':'Approved view',center,y+height-bottom/2,portrait?56:68,i?'#a7e0cb':'#eff1f3')
+    label(ctx,i?labels.result:labels.reference,center,y+height-bottom/2,portrait?56:68,i?'#a7e0cb':'#eff1f3')
   }
 }
 
@@ -43,7 +45,7 @@ async function encode(canvas,type,quality){
   return blob
 }
 
-export async function comparisonSheet({nodeId,reference,result,signal}){
+export async function comparisonSheet({nodeId,reference,result,signal,labels=comparisonLabels}){
   signal?.throwIfAborted()
   if(!['body','head','hair','clothing'].includes(nodeId))throw Error('Choose a fitting branch to compare.')
   const portrait=nodeId==='head'||nodeId==='hair'
@@ -67,7 +69,7 @@ export async function comparisonSheet({nodeId,reference,result,signal}){
         frames.push(await createImageBitmap(file))
         signal?.throwIfAborted()
       }
-      pair(ctx,index,...frames,portrait)
+      pair(ctx,index,...frames,portrait,labels)
     }finally{
       for(const frame of frames)frame.close()
     }
